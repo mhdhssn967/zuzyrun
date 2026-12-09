@@ -1,22 +1,47 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../store/useGame';
 
+const PRELOAD_IMAGES = [
+  '/images/splash_logo.webp',
+  '/images/coverchirstmas.webp',
+  '/images/logo.webp',
+  '/images/head.webp',
+  '/environment/bg.webp',
+  '/banners/advert1.webp',
+  '/banners/advert2.webp',
+];
+
 export default function LoadingScreen() {
   const setScreen = useGame((s) => s.setScreen);
-  const [pct, setPct] = useState(15);
+  const [pct, setPct] = useState(0);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setPct((p) => {
-        if (p >= 100) {
-          clearInterval(id);
-          setTimeout(() => setScreen('home'), 180);
-          return 100;
-        }
-        return Math.min(100, p + 17);
-      });
-    }, 120);
-    return () => clearInterval(id);
+    let cancelled = false;
+    let loaded = 0;
+    const total = PRELOAD_IMAGES.length;
+
+    const onDone = () => {
+      if (cancelled) return;
+      loaded += 1;
+      const nextPct = Math.round((loaded / total) * 100);
+      setPct(nextPct);
+      if (loaded >= total) {
+        setTimeout(() => {
+          if (!cancelled) setScreen('home');
+        }, 180);
+      }
+    };
+
+    PRELOAD_IMAGES.forEach((src) => {
+      const img = new Image();
+      img.onload = onDone;
+      img.onerror = onDone;
+      img.src = src;
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [setScreen]);
 
   return (

@@ -94,7 +94,15 @@ export default function MainMenu() {
         </div>
 
         <div style={{ width: '100%', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <button className="mz-btn mz-btn-green mz-btn-lg mz-btn-play" onClick={() => setScreen('ready')}>
+          <button
+            className="mz-btn mz-btn-green mz-btn-lg mz-btn-play"
+            onClick={() => {
+              const el = document.documentElement;
+              const req = el.requestFullscreen || el.webkitRequestFullscreen;
+              if (req && !document.fullscreenElement) req.call(el).catch?.(() => {});
+              setScreen('ready');
+            }}
+          >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
               <polygon points="5 3 19 12 5 21 5 3" />
             </svg>

@@ -10,6 +10,9 @@ export const runtime = {
   boostTime: 0,
   boostMult: 1,
   bonusPoints: 0,
+  tripCount: 0,
+  tripUntil: 0,
+  tripResetAt: 0,
   player: { x: 0, y: 0, rolling: false },
   reset() {
     this.speed = GAME.baseSpeed;
@@ -19,6 +22,9 @@ export const runtime = {
     this.boostTime = 0;
     this.boostMult = 1;
     this.bonusPoints = 0;
+    this.tripCount = 0;
+    this.tripUntil = 0;
+    this.tripResetAt = 0;
   },
 };
 

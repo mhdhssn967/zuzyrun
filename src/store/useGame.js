@@ -14,6 +14,7 @@ export const useGame = create((set, get) => ({
   gifts: 0,
   lastPickup: '',
   eggPop: 0,
+  coinPop: 0,
   best: load('mouzy.best', 173),
   totalPoints: load('mouzy.points', 2558),
   lives: 3,
@@ -28,7 +29,7 @@ export const useGame = create((set, get) => ({
   setScreen: (screen) => set({ screen, status: 'menu', modal: null }),
   start: () => {
     playBgm();
-    set((s) => ({ status: 'playing', screen: 'ready', runId: s.runId + 1, score: 0, gifts: 0, lastPickup: '', eggPop: 0, newBest: false, modal: null }));
+    set((s) => ({ status: 'playing', screen: 'ready', runId: s.runId + 1, score: 0, gifts: 0, lastPickup: '', eggPop: 0, coinPop: 0, newBest: false, modal: null }));
   },
   pause: () => get().status === 'playing' && set({ status: 'paused' }),
   resume: () => get().status === 'paused' && set({ status: 'playing' }),
@@ -37,6 +38,7 @@ export const useGame = create((set, get) => ({
   addGift: () => set((s) => ({ gifts: s.gifts + 1 })),
   setLastPickup: (lastPickup) => set({ lastPickup }),
   popEgg: () => set((s) => ({ eggPop: s.eggPop + 1 })),
+  popCoin: () => set((s) => ({ coinPop: s.coinPop + 1 })),
   die: () => {
     const s = get();
     if (s.status !== 'playing') return;

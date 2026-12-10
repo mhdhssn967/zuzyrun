@@ -5,11 +5,10 @@ import { useGame } from '../store/useGame';
 import { runtime } from './runtime';
 import { applyCurve } from './curve';
 
-// Schedule (seconds of gameplay): advert1 at 8s, advert2 at 30s (long gap), then the pair
-// repeats every 60s cycle (so a banner only reappears 50s+ after its first appearance).
-const FIRST_AT = 8;
-const SECOND_AT = 30;
-const CYCLE = 60;
+// Schedule (seconds of gameplay): advert1 at 2s, advert2 at 16s, advert3 at 30s,
+// then repeats every 75s cycle.
+const SCHEDULE = [2, 16, 30];
+const CYCLE = 75;
 const SPAWN_Z = -110;
 const DESPAWN_Z = 12;
 const TOTAL_WIDTH = 7.5;
@@ -47,7 +46,7 @@ export default function Banners() {
 
     return {
       root,
-      banners: [make('/banners/advert1.webp'), make('/banners/advert2.webp')],
+      banners: [make('/banners/advert1.webp'), make('/banners/advert2.webp'), make('/banners/advert3.webp')],
       time: 0,
       next: 0, // index into the infinite schedule
       run: -1,
@@ -68,10 +67,10 @@ export default function Banners() {
     const dz = runtime.v * runtime.boostMult * dt;
     if (g.status === 'playing') {
       w.time += dt;
-      // schedule: even index -> advert1, odd index -> advert2
-      const cycle = Math.floor(w.next / 2);
-      const which = w.next % 2;
-      const at = cycle * CYCLE + (which === 0 ? FIRST_AT : SECOND_AT);
+      // schedule: cycle through advert1, advert2, advert3
+      const cycle = Math.floor(w.next / 3);
+      const which = w.next % 3;
+      const at = cycle * CYCLE + SCHEDULE[which];
       if (w.time >= at) {
         const b = w.banners[which];
         b.position.set(0, 0, SPAWN_Z);

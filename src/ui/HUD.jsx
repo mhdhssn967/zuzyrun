@@ -2,7 +2,7 @@ import { useGame } from '../store/useGame';
 import { calcScore } from '../game/runtime';
 
 export default function HUD() {
-  const { status, screen, playerName, lives, gifts, eggPop, start, home } = useGame();
+  const { status, screen, playerName, lives, gifts, eggPop, coinPop, start, home } = useGame();
   const score = calcScore(gifts);
 
   return (
@@ -47,7 +47,12 @@ export default function HUD() {
             <span className="font-display" style={{ fontSize: 22, color: '#FEF301', textShadow: '0 2px 0 rgba(0,0,0,0.3)' }}>{score}</span>
           </div>
           {status === 'playing' && eggPop > 0 && (
-            <div key={eggPop} className="egg-pop font-display">+10</div>
+            <div key={`egg-${eggPop}`} className="egg-pop font-display">+10</div>
+          )}
+          {status === 'playing' && coinPop > 0 && (
+            <div key={`coin-${coinPop}`} className="coin-pop font-display">
+              CONGRATS!
+            </div>
           )}
         </div>
       </div>

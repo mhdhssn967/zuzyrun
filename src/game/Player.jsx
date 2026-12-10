@@ -250,8 +250,10 @@ export default function Player() {
         if (a === 'left') p.lane = Math.max(0, p.lane - 1);
         else if (a === 'right') p.lane = Math.min(2, p.lane + 1);
         else if (a === 'up') {
-          p.roll = 0;
-          triggerJump();
+          if (!p.falling && runtime.sleighTime <= 0) {
+            p.roll = 0;
+            triggerJump();
+          }
         }
         else if (a === 'down') {
           if (isJumping.current) {
@@ -431,7 +433,13 @@ export default function Player() {
       }
     }
 
+    if (runtime.tripCount > 0 && Date.now() >= runtime.tripResetAt) {
+      runtime.tripCount = 0;
+    }
+    const tripping = Date.now() < runtime.tripUntil;
+
     if (rig.current) {
+      rig.current.rotation.x = THREE.MathUtils.lerp(rig.current.rotation.x, tripping ? 0.55 : 0, 0.25);
       rig.current.rotation.z = THREE.MathUtils.lerp(rig.current.rotation.z, -(xDiff * TILT_AMOUNT), 0.1);
       rig.current.scale.y = rolling && !a.hasRoll ? 0.65 : 1;
       rig.current.position.y = -0.35;
@@ -458,9 +466,7 @@ export default function Player() {
           shadow-camera-bottom={-3}
         />
         <group ref={rig} />
-        <group ref={sleighRef} position={[0, -0.35, 0]} visible={false}>
-          <Sparkles count={45} scale={[3.5, 2.0, 6]} position={[0, 0.5, 1.5]} size={4} speed={1.2} color="#ffd700" />
-        </group>
+        <group ref={sleighRef} position={[0, -0.35, 0]} visible={false} />
         <mesh ref={burstRef} visible={false}>
           <sphereGeometry args={[1, 16, 12]} />
           <meshBasicMaterial color="#ffe866" transparent opacity={0.85} depthWrite={false} toneMapped={false} />

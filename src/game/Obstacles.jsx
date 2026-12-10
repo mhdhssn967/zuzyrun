@@ -3,18 +3,18 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GAME, LANE_X } from '../config/constants';
 import { useGame } from '../store/useGame';
-import { runtime } from './runtime';
-import { makeLog, makeGate, makeSnowman, makeGift, makeBoulder, makeSleighPickup, makeEgg, makeBoost, setGiftType, COLLECTIBLE_ITEMS } from './models';
+import { runtime, calcScore } from './runtime';
+import { makeLog, makeGate, makeTallGate, makeSnowman, makeGift, makeBoulder, makeSleighPickup, makeEgg, makeBoost, makeGoldCoin, setGiftType, COLLECTIBLE_ITEMS } from './models';
 import { sfx } from '../audio/sfx';
 
-const POOL = { log: 10, gate: 10, snowman: 8, boulder: 6, gift: 40, egg: 3, boost: 2, sleighPickup: 2 };
-const BUILD = { log: makeLog, gate: makeGate, snowman: makeSnowman, boulder: makeBoulder, gift: makeGift, egg: makeEgg, boost: makeBoost, sleighPickup: makeSleighPickup };
-const spacing = () => runtime.v * 0.95 + 6; // keeps rows always jump-able
+const POOL = { log: 10, gate: 10, tallGate: 6, snowman: 8, boulder: 6, gift: 40, egg: 3, boost: 2, goldCoin: 3, sleighPickup: 2 };
+const BUILD = { log: makeLog, gate: makeGate, tallGate: makeTallGate, snowman: makeSnowman, boulder: makeBoulder, gift: makeGift, egg: makeEgg, boost: makeBoost, goldCoin: makeGoldCoin, sleighPickup: makeSleighPickup };
+const spacing = (hard = false) => (runtime.v * 0.95 + 6) * (hard ? 0.84 : 1); // keeps rows always jump-able
 
 function spawn(w, type, lane, z, baseY = 0) {
   const o = w.pools[type].find((x) => !x.active);
   if (!o) return;
-  o.active = true; o.type = type; o.baseY = baseY;
+  o.active = true; o.type = type; o.baseY = baseY; o.tripped = false;
   if (type === 'boulder') {
     o.group.position.set(LANE_X[lane], 20, z - 35);
     if (o.group.userData.inner) o.group.userData.inner.rotation.x = 0;
@@ -27,8 +27,10 @@ function spawn(w, type, lane, z, baseY = 0) {
 
 function spawnRow(w, z) {
   const free = (Math.random() * 3) | 0;
+  const score = calcScore(useGame.getState().gifts);
+  const hard = score >= 250;
   const t = Math.min(1, runtime.distance / 1500);
-  const empty = 0.35 - 0.2 * t;
+  const empty = (0.35 - 0.2 * t) * (hard ? 0.45 : 1);
   const obstacleLanes = [];
 
   for (let l = 0; l < 3; l++) {
@@ -37,19 +39,19 @@ function spawnRow(w, z) {
     obstacleLanes.push(l);
     const r = Math.random();
     const pt = w.playTime;
-    let type = r < 0.5 ? 'log' : 'gate';
+    let type = r < 0.48 ? 'log' : r < 0.9 ? 'gate' : 'tallGate';
     if (pt >= 60) {
-      type = r < 0.35 ? 'log' : r < 0.65 ? 'gate' : r < 0.85 ? 'boulder' : 'snowman';
+      type = r < 0.34 ? 'log' : r < 0.58 ? 'gate' : r < 0.68 ? 'tallGate' : r < 0.86 ? 'boulder' : 'snowman';
     } else if (pt >= 40) {
-      type = r < 0.44 ? 'log' : r < 0.88 ? 'gate' : 'snowman';
+      type = r < 0.42 ? 'log' : r < 0.78 ? 'gate' : r < 0.88 ? 'tallGate' : 'snowman';
     }
     spawn(w, type, l, z);
   }
 
-  // Boost (50-110s cooldown, prefers obstacle lane)
+  // Boost (first at 40-75s, then 50-90s interval, prefers obstacle lane)
   let boostSpawned = false;
   if (w.playTime >= w.nextBoostAt) {
-    w.nextBoostAt = w.playTime + 50 + Math.random() * 60;
+    w.nextBoostAt = w.playTime + 50 + Math.random() * 40;
     const bLane = obstacleLanes.length ? obstacleLanes[(Math.random() * obstacleLanes.length) | 0] : free;
     spawn(w, 'boost', bLane, z, 2.2);
     boostSpawned = true;
@@ -59,6 +61,11 @@ function spawnRow(w, z) {
   if (!boostSpawned && Math.random() < 0.1) {
     const sideLane = Math.random() < 0.5 ? 0 : 2;
     spawn(w, 'egg', sideLane, z + spacing() * 0.35, 2.2);
+  }
+
+  // Shiny Gold Coin in air (18% chance)
+  if (runtime.sleighTime <= 0 && Math.random() < 0.18) {
+    spawn(w, 'goldCoin', (Math.random() * 3) | 0, z + spacing() * 0.2, 2.6);
   }
 
   // Sleigh pickup or Segment-Based Collectible Set
@@ -83,7 +90,8 @@ function spawnRow(w, z) {
       o.group.rotation.y = 0;
       o.group.visible = true;
     }
-  } else if (runtime.sleighTime <= 0 && runtime.boostTime <= 0 && Math.random() < 0.08) {
+  } else if (score >= 100 && w.playTime >= w.nextSleighAt && runtime.sleighTime <= 0 && runtime.boostTime <= 0) {
+    w.nextSleighAt = w.playTime + 45 + Math.random() * 40;
     spawn(w, 'sleighPickup', free, z);
   } else if (!boostSpawned && Math.random() < 0.6) {
     const typeIdx = (Math.random() * COLLECTIBLE_ITEMS.length) | 0;
@@ -163,7 +171,7 @@ export default function Obstacles() {
       }));
       return { mesh: m, mat, particles, pos: [0, 0, 0], startTime: 0, active: false };
     });
-    return { root, pools, all, bursts, dummy, boostMult: 1, since: 0, playTime: 0, nextBoostAt: 50 + Math.random() * 60, run: -1 };
+    return { root, pools, all, bursts, dummy, boostMult: 1, since: 0, playTime: 0, nextBoostAt: 40 + Math.random() * 35, nextSleighAt: 0, run: -1 };
   }, []);
 
   useFrame(({ clock }, dt) => {
@@ -172,7 +180,7 @@ export default function Obstacles() {
     const clear = () => w.all.forEach((o) => { o.active = false; o.group.visible = false; });
 
     if (g.status === 'menu') { clear(); return; }
-    if (w.run !== g.runId) { w.run = g.runId; clear(); w.boostMult = 1; w.since = spacing() - 22; w.playTime = 0; w.nextBoostAt = 50 + Math.random() * 60; spawn(w, 'sleighPickup', 1, -24); spawn(w, 'boost', 0, -24, 2.2); }
+    if (w.run !== g.runId) { w.run = g.runId; clear(); w.boostMult = 1; w.since = spacing() - 22; w.playTime = 0; w.nextBoostAt = 40 + Math.random() * 35; w.nextSleighAt = 0; }
 
     const playing = g.status === 'playing';
     if (playing && runtime.boostTime > 0) {
@@ -187,14 +195,16 @@ export default function Obstacles() {
     if (playing) {
       w.playTime += dt;
       w.since += dz;
-      const sp = spacing();
+      const hard = calcScore(g.gifts) >= 250;
+      const sp = spacing(hard);
       if (w.since >= sp) { w.since -= sp; spawnRow(w, GAME.spawnZ + w.since); }
     }
 
-    const spawnBurst = (x, y, z, color) => {
+    const spawnBurst = (x, y, z, color, big = false) => {
       const b = w.bursts.find((item) => !item.active);
       if (!b) return;
       b.active = true;
+      b.big = big;
       b.pos = [x, y, z];
       b.startTime = Date.now();
       b.mat.color.set(color);
@@ -213,12 +223,13 @@ export default function Obstacles() {
         continue;
       }
       const scale = (1 - progress) * 0.15;
+      const spread = b.big ? 2.6 : 1;
       for (let i = 0; i < 18; i++) {
         const pt = b.particles[i];
         w.dummy.position.set(
-          b.pos[0] + pt.ox + pt.vx * elapsed,
-          b.pos[1] + pt.oy + pt.vy * elapsed - 4.9 * elapsed * elapsed,
-          b.pos[2] + pt.oz + pt.vz * elapsed
+          b.pos[0] + pt.ox + pt.vx * spread * elapsed,
+          b.pos[1] + pt.oy + pt.vy * (b.big ? 1.6 : 1) * elapsed - 4.9 * elapsed * elapsed,
+          b.pos[2] + pt.oz + pt.vz * spread * elapsed
         );
         w.dummy.scale.setScalar(scale);
         w.dummy.updateMatrix();
@@ -244,9 +255,9 @@ export default function Obstacles() {
         gr.position.y = (o.baseY || 0) + Math.sin(t * 3 + o.phase) * 0.15;
         gr.rotation.y = o.phase + t * 2;
       }
-      if (o.type === 'egg') {
+      if (o.type === 'egg' || o.type === 'goldCoin') {
         gr.position.y = (o.baseY || 0) + Math.sin(t * 3 + o.phase) * 0.15;
-        gr.rotation.y = o.phase + t * 4; // 2x faster spin
+        gr.rotation.y = o.phase + t * 4;
       }
       if (o.type === 'boulder') {
         if (gr.position.y > 0.3) {
@@ -262,8 +273,24 @@ export default function Obstacles() {
       const dx = Math.abs(gr.position.x - p.x);
       let hit = false;
       switch (o.type) {
-        case 'log': hit = Math.abs(z) < 0.6 && dx < 1 && p.y < 0.84; break;
+        case 'log':
+          if (Math.abs(z) < 0.6 && dx < 1 && p.y < 0.84) {
+            if (runtime.shieldTime > 0 || runtime.boostTime > 0) break;
+            if (!o.tripped && runtime.tripCount === 0) {
+              o.tripped = true;
+              const nowMs = Date.now();
+              runtime.tripCount = 1;
+              runtime.tripUntil = nowMs + 1000;
+              runtime.tripResetAt = nowMs + 4000;
+              navigator.vibrate?.([80, 40, 80]);
+              sfx.pop();
+            } else if (!o.tripped) {
+              hit = true;
+            }
+          }
+          break;
         case 'gate': hit = Math.abs(z) < 0.5 && dx < 1.1 && !p.rolling && p.y < 1.85; break;
+        case 'tallGate': hit = Math.abs(z) < 0.5 && dx < 1.1 && !p.rolling && p.y < 4.2; break;
         case 'snowman': hit = Math.abs(z) < 0.9 && dx < 1.1 && p.y < 3.0; break;
         case 'boulder': hit = Math.abs(z) < 0.6 && dx < 0.6 && p.y < 1.0; break;
         case 'gift':
@@ -287,8 +314,16 @@ export default function Obstacles() {
             o.active = false; gr.visible = false; runtime.boostTime = 5; runtime.shieldTime = Math.max(runtime.shieldTime, 7); runtime.bonusPoints += 5; g.setLastPickup('Boost! +5'); sfx.nitro();
           }
           break;
+        case 'goldCoin':
+          if (p.y > 0.8 && Math.abs(z) < 1.1 && dx < 1.1 && Math.abs(p.y - (o.baseY || 2.6)) < 1.7) {
+            ['#ffd700', '#ff3b5c', '#22c55e', '#3b82f6', '#a855f7', '#ff9f1c'].forEach((c, idx) =>
+              spawnBurst(gr.position.x + (idx % 3 - 1) * 0.6, gr.position.y + (idx < 3 ? 0.4 : -0.2), gr.position.z, c, true)
+            );
+            o.active = false; gr.visible = false; g.popCoin(); sfx.reward();
+          }
+          break;
         case 'sleighPickup':
-          if (Math.abs(z) < 1.1 && dx < 1.2 && p.y < 3.6) { o.active = false; gr.visible = false; runtime.sleighTime = 12; g.setLastPickup('Sleigh!'); sfx.sleigh(); }
+          if (Math.abs(z) < 1.1 && dx < 1.2 && p.y < 1.2) { o.active = false; gr.visible = false; runtime.sleighTime = 12; g.setLastPickup('Sleigh!'); sfx.sleigh(); }
           break;
         default: break;
       }

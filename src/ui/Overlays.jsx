@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../store/useGame';
+import { sfx } from '../audio/sfx';
 
 export function PauseMenu() {
   const { resume, start, home } = useGame();
@@ -27,7 +28,7 @@ export function GameOver() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setShow(true), 3500);
+    const t = setTimeout(() => { setShow(true); sfx.gameover(); }, 3500);
     return () => clearTimeout(t);
   }, []);
 

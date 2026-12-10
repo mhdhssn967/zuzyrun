@@ -18,7 +18,7 @@ export default function LoadingScreen() {
   useEffect(() => {
     let cancelled = false;
     let loaded = 0;
-    const total = PRELOAD_IMAGES.length;
+    const total = PRELOAD_IMAGES.length + 1;
 
     const onDone = () => {
       if (cancelled) return;
@@ -38,6 +38,8 @@ export default function LoadingScreen() {
       img.onerror = onDone;
       img.src = src;
     });
+
+    fetch('/character/zuzynew.glb').then(onDone).catch(onDone);
 
     return () => {
       cancelled = true;

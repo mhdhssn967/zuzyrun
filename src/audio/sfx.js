@@ -27,11 +27,13 @@ export const sfx = {
   jump: () => tone(260, 640, 0.18),
   roll: () => tone(420, 160, 0.22, 'triangle'),
   gift: () => { tone(880, 1320, 0.12, 'sine', 0.1); tone(1320, 1760, 0.16, 'sine', 0.1, 0.08); },
-  hit: () => tone(180, 40, 0.5, 'sawtooth', 0.18),
+  hit: () => sfx.playHit?.(),
   nitro: () => sfx.playNitro?.(),
   sleigh: () => sfx.playSleigh?.(),
   pop: () => sfx.playPop?.(),
   levelup: () => sfx.playLevelup?.(),
+  reward: () => sfx.playReward?.(),
+  gameover: () => sfx.playGameover?.(),
 };
 
 // Background music (/bgm.mp3) with 3s fade-out at end and 3s fade-in on loop
@@ -45,17 +47,55 @@ if (typeof window !== 'undefined') {
   const powerup = new Audio('/sounds/powerup.mp3');
   powerup.volume = 0.75;
 
-  const popPool = Array.from({ length: 4 }, () => {
-    const a = new Audio('/sounds/pop.mp3');
-    a.volume = 0.6;
-    return a;
-  });
-  let popIdx = 0;
+  let popBuffer = null;
+  fetch('/sounds/pop.mp3')
+    .then((r) => r.arrayBuffer())
+    .then((b) => ac()?.decodeAudioData(b))
+    .then((buf) => { if (buf) popBuffer = buf; })
+    .catch(() => {});
+
   sfx.playPop = () => {
     if (useGame.getState().muted) return;
-    const a = popPool[popIdx++ % popPool.length];
-    a.currentTime = 0;
-    a.play().catch(() => {});
+    const c = ac();
+    if (c && popBuffer) {
+      const src = c.createBufferSource();
+      const g = c.createGain();
+      src.buffer = popBuffer;
+      g.gain.value = 0.6;
+      src.connect(g).connect(c.destination);
+      src.start();
+    }
+  };
+
+  const hitAudio = new Audio('/sounds/hit.mp3');
+  hitAudio.volume = 0.8;
+  const deathAudio = new Audio('/sounds/death.ogg');
+  deathAudio.volume = 0.8;
+  sfx.playHit = () => {
+    if (useGame.getState().muted) return;
+    hitAudio.currentTime = 0;
+    hitAudio.onended = () => {
+      if (useGame.getState().muted) return;
+      deathAudio.currentTime = 0;
+      deathAudio.play().catch(() => {});
+    };
+    hitAudio.play().catch(() => {});
+  };
+
+  const rewardAudio = new Audio('/sounds/reward.mp3');
+  rewardAudio.volume = 0.8;
+  sfx.playReward = () => {
+    if (useGame.getState().muted) return;
+    rewardAudio.currentTime = 0;
+    rewardAudio.play().catch(() => {});
+  };
+
+  const gameoverAudio = new Audio('/sounds/gameover.mp3');
+  gameoverAudio.volume = 0.8;
+  sfx.playGameover = () => {
+    if (useGame.getState().muted) return;
+    gameoverAudio.currentTime = 0;
+    gameoverAudio.play().catch(() => {});
   };
 
   const levelupAudio = new Audio('/sounds/levelup.mp3');

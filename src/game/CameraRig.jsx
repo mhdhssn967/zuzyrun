@@ -26,8 +26,9 @@ export default function CameraRig() {
     const tx = panOver ? px + Math.sin(ang) * 4.2 : menu ? (narrow ? 1.6 : 2.2) : px * 0.5;
     const ty = (panOver ? 2.0 : menu ? (narrow ? 1.7 : 1.6) : narrow ? 4.9 : 3.7) + flyY;
     const tz = panOver ? -1.2 + Math.cos(ang) * 4.2 : menu ? (narrow ? 6.2 : 4.6) : narrow ? 10.2 : 7.4;
-    camera.position.x += (tx - camera.position.x) * k;
-    camera.position.y += (ty - camera.position.y) * k;
+    const shake = status === 'playing' && Date.now() < runtime.tripUntil;
+    camera.position.x += (tx - camera.position.x) * k + (shake ? (Math.random() - 0.5) * 0.35 : 0);
+    camera.position.y += (ty - camera.position.y) * k + (shake ? (Math.random() - 0.5) * 0.35 : 0);
     camera.position.z += (tz - camera.position.z) * k;
 
     const l = look.current;

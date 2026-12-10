@@ -198,6 +198,45 @@ export function buildChunk(seed) {
     }
   });
 
+  // ---- roadside side banners ----
+  for (let i = 0; i < 2; i++) {
+    if (r() > 0.65) continue;
+    const idx = 1 + ((r() * 8) | 0);
+    const url = `/banners/banners/banner${idx}.webp`;
+    const scaleFactor = (3.5 + r() * 3) * 1.4;
+    const side = i === 0 ? -1 : 1;
+    const totalWidth = 7.5;
+    const poleInset = (scaleFactor * 2.5 * 0.3) * Math.cos(Math.PI / 4.5);
+    const xPos = side * (totalWidth / 2 + 0.8 + poleInset);
+    const yPos = scaleFactor / 2 + 1 + r() * 2;
+    const zPos = -6 - r() * (L - 12);
+
+    const g = new THREE.Group();
+    g.position.set(xPos, yPos, zPos);
+    g.rotation.y = -side * (Math.PI / 4.5 + r() * 0.1);
+    root.add(g);
+
+    new THREE.TextureLoader().load(url, (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const aspect = tex.image && tex.image.height ? tex.image.width / tex.image.height : 1.5;
+      const height = scaleFactor;
+      const width = scaleFactor * aspect;
+
+      const mat = applyCurve(new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide }));
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+      g.add(plane);
+
+      const poleLength = yPos + height / 2;
+      const poleGeo = new THREE.CylinderGeometry(0.1, 0.1, poleLength, 8);
+      const poleMat = applyCurve(new THREE.MeshStandardMaterial({ color: '#333333', roughness: 0.8 }));
+      [-width * 0.3, width * 0.3].forEach((px) => {
+        const pole = new THREE.Mesh(poleGeo, poleMat);
+        pole.position.set(px, -yPos + poleLength / 2, -0.1);
+        g.add(pole);
+      });
+    });
+  }
+
   root.traverse((o) => o.isInstancedMesh && o.computeBoundingSphere?.());
   return root;
 }

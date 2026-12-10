@@ -10,6 +10,7 @@ import World from './World';
 import Obstacles from './Obstacles';
 import Banners from './Banners';
 import Player from './Player';
+import YetiChaser from './YetiChaser';
 import Snow from './Snow';
 
 function Lights() {
@@ -60,6 +61,7 @@ export default function GameCanvas() {
       <Lights />
       <World />
       <Player />
+      <YetiChaser />
       <Obstacles />
       <Banners />
       <Snow count={quality === 'low' ? 80 : 180} />

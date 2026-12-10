@@ -665,3 +665,18 @@ html, body, #root {
   z-index: 998;
   animation: eggPopUp 1.1s ease-out forwards;
 }
+
+.coin-pop {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  font-size: 32px;
+  text-align: center;
+  line-height: 1.05;
+  color: #FEF301;
+  text-shadow: 0 4px 0 #b45309, 0 0 24px rgba(254, 243, 1, 0.9);
+  pointer-events: none;
+  z-index: 998;
+  white-space: nowrap;
+  animation: eggPopUp 3.1s ease-out forwards;
+}

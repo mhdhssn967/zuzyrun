@@ -1,7 +1,12 @@
+import { useState } from 'react';
 import { useGame } from '../store/useGame';
+import { sfx } from '../audio/sfx';
+
+const CONFETTI_COLORS = ['#ffd700', '#ff3b5c', '#22c55e', '#3b82f6', '#a855f7', '#ff9f1c'];
 
 export default function MainMenu() {
-  const { playerName, globalRank, best, totalPoints, lives, setScreen, setModal } = useGame();
+  const { playerName, globalRank, best, totalPoints, lives, goldCoinWon, goldCoinCode, setScreen, setModal } = useGame();
+  const [coinModal, setCoinModal] = useState(false);
 
   return (
     <div className="mz-home-bg">
@@ -94,6 +99,26 @@ export default function MainMenu() {
         </div>
 
         <div style={{ width: '100%', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {goldCoinWon && (
+            <button
+              className="mz-coin-banner"
+              onClick={() => {
+                sfx.reward();
+                setCoinModal(true);
+              }}
+            >
+              <img src="/images/coin.webp" alt="Gold Coin" className="mz-coin-spin" style={{ width: 34, height: 34, objectFit: 'contain' }} />
+              <div style={{ textAlign: 'left', flex: 1 }}>
+                <div className="font-display" style={{ fontSize: 14, color: '#78350f', lineHeight: 1.1 }}>
+                  CONGRATS! YOU WON A GOLD COIN!
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 800, color: '#92400e', fontFamily: 'Nunito, sans-serif' }}>
+                  Tap here to claim your gift
+                </div>
+              </div>
+              <span style={{ fontSize: 18, color: '#78350f' }}>›</span>
+            </button>
+          )}
           <button
             className="mz-btn mz-btn-green mz-btn-lg mz-btn-play"
             onClick={() => {
@@ -154,6 +179,47 @@ export default function MainMenu() {
         </div>
       </div>
     </div>
+    {coinModal && (
+      <div className="mz-coin-modal-bg" onClick={() => setCoinModal(false)}>
+        {Array.from({ length: 28 }, (_, i) => (
+          <div
+            key={i}
+            className="mz-ui-confetti"
+            style={{
+              left: `${(i * 37) % 100}%`,
+              background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+              animationDelay: `${(i % 7) * 0.08}s`,
+              animationDuration: `${1.8 + (i % 4) * 0.35}s`,
+            }}
+          />
+        ))}
+        <div className="mz-coin-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="mz-coin-emblem mz-stagger-1">
+            <img src="/images/coin.webp" alt="Gold Coin" style={{ width: '92%', height: '92%', objectFit: 'contain' }} />
+          </div>
+          <div className="font-display mz-stagger-2" style={{ fontSize: 28, color: '#FEF301', textShadow: '0 3px 0 #78350f', lineHeight: 1.05 }}>
+            CONGRATS {playerName}!
+          </div>
+          <div className="mz-stagger-3" style={{ fontSize: 14, fontWeight: 800, color: '#ffffff', fontFamily: 'Nunito, sans-serif' }}>
+            You have won a <span style={{ color: '#FEF301' }}>GOLD COIN</span>!
+          </div>
+          <div className="mz-coin-code-box mz-stagger-4">
+            <div style={{ fontSize: 10, fontWeight: 800, color: '#fef08a', letterSpacing: 1, fontFamily: 'Nunito, sans-serif' }}>
+              REDEEM CODE
+            </div>
+            <div className="font-display" style={{ fontSize: 24, color: '#ffffff', letterSpacing: 2, marginTop: 2 }}>
+              {goldCoinCode}
+            </div>
+          </div>
+          <div className="mz-stagger-4" style={{ fontSize: 12, fontWeight: 700, color: '#fef9c3', fontFamily: 'Nunito, sans-serif', lineHeight: 1.35 }}>
+            Show this at the Mouzy counter to redeem your gift!
+          </div>
+          <button className="mz-btn mz-btn-yellow mz-btn-lg mz-stagger-5" onClick={() => setCoinModal(false)}>
+            AWESOME!
+          </button>
+        </div>
+      </div>
+    )}
     </div>
   );
 }

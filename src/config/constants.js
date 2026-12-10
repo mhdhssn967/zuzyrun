@@ -9,6 +9,6 @@ export const GAME = {
   maxSpeed: 34,
   accel: 0.3,
   menuSpeed: 0,
-  spawnZ: -92,
+  spawnZ: -135,
   despawnZ: 8,
 };

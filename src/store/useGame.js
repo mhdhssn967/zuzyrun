@@ -6,6 +6,8 @@ const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
+const savedPlayer = load('mouzy_player', null);
+
 export const useGame = create((set, get) => ({
   status: 'menu', // menu | playing | paused | over
   screen: 'loading', // loading | home | rewards | leaderboard | ready
@@ -15,10 +17,15 @@ export const useGame = create((set, get) => ({
   lastPickup: '',
   eggPop: 0,
   coinPop: 0,
+  goldCoinWon: false,
+  goldCoinCode: '',
   best: load('mouzy.best', 173),
   totalPoints: load('mouzy.points', 2558),
   lives: 3,
-  playerName: 'HUSSAIN',
+  playerName: savedPlayer?.name || 'HUSSAIN',
+  playerOutlet: savedPlayer?.outlet || 'PALAKKAD TOWN',
+  playerPhone: savedPlayer?.phone || '',
+  needsRegistration: !savedPlayer,
   globalRank: 4994,
   redeemed: load('mouzy.redeemed', []),
   newBest: false,
@@ -39,6 +46,10 @@ export const useGame = create((set, get) => ({
   setLastPickup: (lastPickup) => set({ lastPickup }),
   popEgg: () => set((s) => ({ eggPop: s.eggPop + 1 })),
   popCoin: () => set((s) => ({ coinPop: s.coinPop + 1 })),
+  winGoldCoin: () => {
+    const code = get().goldCoinCode || ('MZ-GOLD-' + Math.random().toString(36).substring(2, 6).toUpperCase());
+    set((s) => ({ coinPop: s.coinPop + 1, goldCoinWon: true, goldCoinCode: code }));
+  },
   die: () => {
     const s = get();
     if (s.status !== 'playing') return;
@@ -61,6 +72,10 @@ export const useGame = create((set, get) => ({
     set({ totalPoints, redeemed });
   },
   setModal: (modal) => set({ modal }),
+  registerPlayer: (player) => {
+    save('mouzy_player', player);
+    set({ playerName: player.name, playerOutlet: player.outlet, playerPhone: player.phone, needsRegistration: false });
+  },
   setQuality: (quality) => { save('yule.quality', quality); set({ quality }); },
   downgrade: () => set((s) => {
     if (s.status !== 'playing') return s;

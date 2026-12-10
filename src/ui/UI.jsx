@@ -6,11 +6,13 @@ import LeaderboardPage from './LeaderboardPage';
 import HUD from './HUD';
 import { PauseMenu, GameOver } from './Overlays';
 import { HelpModal, SettingsModal } from './Modals';
+import NameModal from './NameModal';
 
 export default function UI() {
   const status = useGame((s) => s.status);
   const screen = useGame((s) => s.screen);
   const modal = useGame((s) => s.modal);
+  const needsRegistration = useGame((s) => s.needsRegistration);
 
   return (
     <div className="ui">
@@ -23,6 +25,7 @@ export default function UI() {
       {status === 'over' && <GameOver />}
       {modal === 'help' && <HelpModal />}
       {modal === 'settings' && <SettingsModal />}
+      {status === 'menu' && screen === 'home' && needsRegistration && <NameModal />}
     </div>
   );
 }

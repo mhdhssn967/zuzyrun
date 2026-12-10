@@ -10,7 +10,6 @@ import World from './World';
 import Obstacles from './Obstacles';
 import Banners from './Banners';
 import Player from './Player';
-import YetiChaser from './YetiChaser';
 import Snow from './Snow';
 
 function Lights() {
@@ -27,7 +26,7 @@ function Lights() {
 function Effects({ high }) {
   const b = THEME.bloom;
   return high ? (
-    <EffectComposer multisampling={4}>
+    <EffectComposer multisampling={0}>
       <Bloom intensity={b.intensity} luminanceThreshold={b.threshold} luminanceSmoothing={0.25} mipmapBlur radius={0.7} />
       <Vignette offset={0.25} darkness={0.55} />
     </EffectComposer>
@@ -40,7 +39,7 @@ function Effects({ high }) {
 
 export default function GameCanvas() {
   const quality = useGame((s) => s.quality);
-  const dpr = quality === 'high' ? [1, 2] : quality === 'medium' ? [1, 1.5] : 1;
+  const dpr = quality === 'high' ? [1, 1.75] : quality === 'medium' ? [1, 1.5] : 1;
   return (
     <>
       <div style={{ position: 'fixed', inset: 0, background: 'url(/environment/bg.webp) center/cover no-repeat', zIndex: 0 }} />
@@ -61,7 +60,6 @@ export default function GameCanvas() {
       <Lights />
       <World />
       <Player />
-      <YetiChaser />
       <Obstacles />
       <Banners />
       <Snow count={quality === 'low' ? 80 : 180} />

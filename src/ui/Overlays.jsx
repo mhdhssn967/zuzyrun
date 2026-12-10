@@ -24,7 +24,7 @@ export function PauseMenu() {
 }
 
 export function GameOver() {
-  const { score, lives, start, home } = useGame();
+  const { score, lives, goldCoinWon, start, home } = useGame();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -58,8 +58,15 @@ export function GameOver() {
       <button className="mz-btn mz-btn-green mz-btn-lg" onClick={start}>
         PLAY AGAIN
       </button>
-      <button className="mz-btn mz-btn-yellow mz-btn-lg" onClick={home}>
-        GO TO HOME
+      <button className={`mz-btn mz-btn-lg ${goldCoinWon ? 'mz-btn-coin-reward' : 'mz-btn-yellow'}`} onClick={home}>
+        {goldCoinWon ? (
+          <>
+            <img src="/images/coin.webp" alt="Gold Coin" className="mz-coin-spin" style={{ width: 30, height: 30, objectFit: 'contain' }} />
+            <span style={{ fontSize: 18 }}>CLAIM YOUR GOLD COIN!</span>
+          </>
+        ) : (
+          'GO TO HOME'
+        )}
       </button>
     </div>
   );

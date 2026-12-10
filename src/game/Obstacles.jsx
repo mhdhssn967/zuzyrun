@@ -63,8 +63,9 @@ function spawnRow(w, z) {
     spawn(w, 'egg', sideLane, z + spacing() * 0.35, 2.2);
   }
 
-  // Shiny Gold Coin in air (18% chance)
-  if (runtime.sleighTime <= 0 && Math.random() < 0.18) {
+  // Shiny Gold Coin in air (once per game, between 20s and 40s)
+  if (!w.coinSpawned && w.playTime >= w.nextCoinAt && runtime.sleighTime <= 0) {
+    w.coinSpawned = true;
     spawn(w, 'goldCoin', (Math.random() * 3) | 0, z + spacing() * 0.2, 2.6);
   }
 
@@ -171,7 +172,7 @@ export default function Obstacles() {
       }));
       return { mesh: m, mat, particles, pos: [0, 0, 0], startTime: 0, active: false };
     });
-    return { root, pools, all, bursts, dummy, boostMult: 1, since: 0, playTime: 0, nextBoostAt: 40 + Math.random() * 35, nextSleighAt: 0, run: -1 };
+    return { root, pools, all, bursts, dummy, boostMult: 1, since: 0, playTime: 0, nextBoostAt: 40 + Math.random() * 35, nextSleighAt: 0, nextCoinAt: 20 + Math.random() * 20, coinSpawned: false, run: -1 };
   }, []);
 
   useFrame(({ clock }, dt) => {
@@ -180,7 +181,7 @@ export default function Obstacles() {
     const clear = () => w.all.forEach((o) => { o.active = false; o.group.visible = false; });
 
     if (g.status === 'menu') { clear(); return; }
-    if (w.run !== g.runId) { w.run = g.runId; clear(); w.boostMult = 1; w.since = spacing() - 22; w.playTime = 0; w.nextBoostAt = 40 + Math.random() * 35; w.nextSleighAt = 0; }
+    if (w.run !== g.runId) { w.run = g.runId; clear(); w.boostMult = 1; w.since = spacing() - 22; w.playTime = 0; w.nextBoostAt = 40 + Math.random() * 35; w.nextSleighAt = 0; w.nextCoinAt = 20 + Math.random() * 20; w.coinSpawned = false; }
 
     const playing = g.status === 'playing';
     if (playing && runtime.boostTime > 0) {
@@ -319,7 +320,7 @@ export default function Obstacles() {
             ['#ffd700', '#ff3b5c', '#22c55e', '#3b82f6', '#a855f7', '#ff9f1c'].forEach((c, idx) =>
               spawnBurst(gr.position.x + (idx % 3 - 1) * 0.6, gr.position.y + (idx < 3 ? 0.4 : -0.2), gr.position.z, c, true)
             );
-            o.active = false; gr.visible = false; g.popCoin(); sfx.reward();
+            o.active = false; gr.visible = false; g.winGoldCoin(); sfx.reward();
           }
           break;
         case 'sleighPickup':

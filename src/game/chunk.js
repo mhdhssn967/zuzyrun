@@ -37,7 +37,7 @@ function loadEnvModels() {
               const center = new THREE.Vector3();
               box.getSize(size);
               box.getCenter(center);
-              const targetH = url.includes('Iceberg') ? 3.2 : url.includes('Snowman') ? 2.6 : 4.6;
+              const targetH = url.includes('Iceberg') ? 1.8 : url.includes('Snowman') ? 2.6 : 9.2;
               const scale = size.y > 0 ? targetH / size.y : 1;
               model.scale.setScalar(scale);
               model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
@@ -74,7 +74,7 @@ function makeGroundTexture() {
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, W, 0);
   [[-40, '#1f8f74'], [-14, '#2bb58a'], [-6, '#37c9a0'], [-4.3, '#cfeeff'], [-3.7, '#f4efff'], [0, '#faf6ff'],
-    [3.7, '#f4efff'], [4.3, '#cfeeff'], [6, '#37c9a0'], [14, '#2bb58a'], [40, '#1f8f74']]
+  [3.7, '#f4efff'], [4.3, '#cfeeff'], [6, '#37c9a0'], [14, '#2bb58a'], [40, '#1f8f74']]
     .forEach(([p, col]) => g.addColorStop(p / 80 + 0.5, col));
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   const r = rng(7);
@@ -127,7 +127,7 @@ export function buildChunk(seed) {
     for (let i = 0; i < 10; i++) {
       const near = i < 6;
       trees.push({
-        x: side * (near ? 5.6 + r() * 7 : 12 + r() * 22),
+        x: side * (near ? 8.0 + r() * 7 : 14 + r() * 20),
         z: -r() * L,
         s: near ? 0.85 + r() * 0.65 : 1.3 + r() * 1.3,
         rot: r() * 6.28,

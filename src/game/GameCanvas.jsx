@@ -12,6 +12,8 @@ import Banners from './Banners';
 import Player from './Player';
 import Snow from './Snow';
 
+const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
+
 function Lights() {
   const { hemi, ambient, sun } = THEME;
   return (
@@ -66,7 +68,7 @@ export default function GameCanvas() {
       {quality !== 'low' && (
         <Sparkles count={25} size={5} scale={[26, 9, 50]} position={[0, 4.5, -18]} speed={0.5} opacity={0.9} color="#ffd9fb" noise={1} />
       )}
-      {quality !== 'low' && <Effects key={quality} high={quality === 'high'} />}
+      {!coarse && quality === 'high' && <Effects key={quality} high />}
     </Canvas>
     </>
   );

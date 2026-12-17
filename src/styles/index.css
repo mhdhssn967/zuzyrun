@@ -1,3 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes mzCouponSway {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-6px) rotate(-6deg); }
+  50% { transform: translateY(-3px) rotate(6deg); }
+  75% { transform: translateY(-7px) rotate(-4deg); }
+}
+.mz-coupon-fab {
+  animation: mzCouponSway 2.4s ease-in-out infinite;
+}
+@keyframes mzSparkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.7) translateY(0); }
+  50% { opacity: 1; transform: scale(1.2) translateY(-4px); }
+}
+.mz-sparkle-dot {
+  animation: mzSparkle 1.6s ease-in-out infinite;
+}
+
 :root {
   --yellow: #FFE500;
   --yellow-dk: #D4A800;

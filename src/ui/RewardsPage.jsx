@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Swal from 'sweetalert2';
 import { useGame } from '../store/useGame';
+import { fetchMyCouponsApi, redeemRewardApi } from '../api/mouzy';
 
 const TIERS = [
   { id: 'd5', title: '5%- DISCOUNT', cost: 2500 },
@@ -11,14 +13,80 @@ const TIERS = [
 ];
 
 export default function RewardsPage() {
-  const { totalPoints, redeemed, redeemReward, setScreen } = useGame();
+  const { totalPoints, playerPhone, playerId, coupons, setCoupons, setTotalPoints, setScreen } = useGame();
   const [tab, setTab] = useState('rewards');
+  const [redeemingId, setRedeemingId] = useState(null);
+
+  useEffect(() => {
+    if (!playerPhone) return;
+    fetchMyCouponsApi(playerPhone)
+      .then((res) => {
+        const list = Array.isArray(res?.coupons) ? res.coupons : Array.isArray(res) ? res : [];
+        setCoupons(list);
+      })
+      .catch(() => {});
+  }, [playerPhone, setCoupons]);
+
+  const handleRedeem = async (t) => {
+    const afterPoints = Math.max(0, totalPoints - t.cost);
+    const confirm = await Swal.fire({
+      title: 'Redeem Reward?',
+      html: `
+        <div style="font-size:14px;color:#4b5563;margin-bottom:10px;">
+          Your total score will be reduced by <strong>${t.cost.toLocaleString()}</strong> points to redeem <strong>${t.title}</strong>.
+        </div>
+        <div style="font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;">
+          <span style="color:#1B6B2F;">${totalPoints.toLocaleString()}</span>
+          <span style="color:#6b7280;">→</span>
+          <span style="color:#dc2626;">${afterPoints.toLocaleString()}</span>
+        </div>
+      `,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#1B6B2F',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Yes, Redeem!',
+    });
+    if (!confirm.isConfirmed) return;
+    setRedeemingId(t.id);
+    try {
+      const res = await redeemRewardApi({
+        phone: playerPhone,
+        playerId,
+        rewardId: t.id,
+        rewardLabel: t.title,
+        points: t.cost,
+      });
+      const nextPoints = typeof res.totalScore === 'number' ? res.totalScore : Math.max(0, totalPoints - t.cost);
+      setTotalPoints(nextPoints);
+      const newCoupon = res.coupon || {
+        couponCode: res.couponCode,
+        rewardLabel: t.title,
+        pointsRequired: t.cost,
+        redeemed: false,
+        createdAt: new Date().toISOString(),
+      };
+      setCoupons([newCoupon, ...coupons]);
+      await Swal.fire({
+        title: 'Redeemed!',
+        html: `Your coupon code is <strong style="font-size:20px;color:#1B6B2F">${newCoupon.couponCode}</strong><br/><span style="font-size:12px;color:#6b7280">Show this at the Mouzy counter.</span>`,
+        icon: 'success',
+        confirmButtonColor: '#1B6B2F',
+      });
+    } catch (err) {
+      Swal.fire({ title: 'Error', text: err.message || 'Could not redeem reward.', icon: 'error' });
+    } finally {
+      setRedeemingId(null);
+    }
+  };
 
   return (
     <div className="mz-page-bg">
       <div className="mz-page-card">
         <div className="mz-page-header">
-          <button className="mz-back-btn" onClick={() => setScreen('home')}>←</button>
+          <button className="mz-back-btn" onClick={() => setScreen('home')} aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+          </button>
           <div style={{ textAlign: 'center' }}>
             <div className="font-display" style={{ fontSize: 22, lineHeight: 1 }}>MOUZY REWARDS</div>
             <div style={{ fontSize: 11, color: '#d8f3d4', marginTop: 2 }}>Unlock delicious surprises!</div>
@@ -48,19 +116,15 @@ export default function RewardsPage() {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z" /></svg>
             <span>REWARDS</span>
           </button>
-          <button className={`mz-tab ${tab === 'toppers' ? 'active' : ''}`} onClick={() => setTab('toppers')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg>
-            <span>TOPPERS</span>
-          </button>
-          <button className={`mz-tab ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} aria-label="History">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+          <button className={`mz-tab ${tab === 'campaign' ? 'active' : ''}`} onClick={() => setTab('campaign')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 18-5v12L3 14v-3z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" /></svg>
+            <span>CAMPAIGN</span>
           </button>
         </div>
 
         <div className="mz-scroll">
           {tab === 'rewards' && TIERS.map((t) => {
             const unlocked = totalPoints >= t.cost;
-            const isRedeemed = redeemed.includes(t.id);
             const pct = Math.min(100, Math.round((totalPoints / t.cost) * 100));
             return (
               <div key={t.id} style={{
@@ -93,11 +157,11 @@ export default function RewardsPage() {
                   {unlocked && (
                     <button
                       className="mz-btn mz-btn-green mz-btn-sm"
-                      disabled={isRedeemed}
-                      onClick={() => redeemReward(t.id, t.cost)}
-                      style={{ opacity: isRedeemed ? 0.6 : 1 }}
+                      disabled={redeemingId === t.id}
+                      onClick={() => handleRedeem(t)}
+                      style={{ opacity: redeemingId === t.id ? 0.6 : 1 }}
                     >
-                      {isRedeemed ? 'CLAIMED' : 'REDEEM'}
+                      {redeemingId === t.id ? '...' : 'REDEEM'}
                     </button>
                   )}
                 </div>
@@ -110,9 +174,40 @@ export default function RewardsPage() {
             );
           })}
 
+          {tab === 'rewards' && coupons.length > 0 && (
+            <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--mz-muted)', letterSpacing: '0.05em' }}>YOUR COUPONS</div>
+              {coupons.map((c, idx) => (
+                <div key={c.couponCode || idx} style={{
+                  background: c.redeemed ? '#f3f4f6' : '#f0fdf4',
+                  border: `1.5px solid ${c.redeemed ? '#e5e7eb' : '#bbf7d0'}`,
+                  borderRadius: 12,
+                  padding: '10px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}>
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: '#111827' }}>{c.rewardLabel}</div>
+                    <div style={{ fontSize: 10, color: '#6b7280' }}>{c.redeemed ? 'Used at counter' : 'Active — show at counter'}</div>
+                  </div>
+                  <div className="h-card-code font-display" style={{
+                    background: c.redeemed ? '#e5e7eb' : '#FFE600',
+                    color: '#1B6B2F',
+                    padding: '4px 10px',
+                    borderRadius: 8,
+                    fontSize: 13,
+                  }}>
+                    {c.couponCode}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {tab !== 'rewards' && (
             <div style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--mz-muted)', fontSize: 14, fontWeight: 600 }}>
-              {tab === 'toppers' ? 'Toppers rewards refresh weekly!' : (redeemed.length ? `Redeemed ${redeemed.length} reward(s).` : 'No redeemed rewards yet.')}
+              No active campaigns for now.
             </div>
           )}
         </div>

@@ -63,8 +63,8 @@ function spawnRow(w, z) {
     spawn(w, 'egg', sideLane, z + spacing() * 0.35, 2.2);
   }
 
-  // Shiny Gold Coin in air (once per game, between 20s and 40s)
-  if (!w.coinSpawned && w.playTime >= w.nextCoinAt && runtime.sleighTime <= 0) {
+  // Shiny Gold Coin in air (only when backend grants spawnGoldCoin, within first 20s)
+  if (useGame.getState().spawnGoldCoin && !w.coinSpawned && w.playTime >= 3 && w.playTime <= 20 && runtime.sleighTime <= 0) {
     w.coinSpawned = true;
     spawn(w, 'goldCoin', (Math.random() * 3) | 0, z + spacing() * 0.2, 2.6);
   }
@@ -259,6 +259,10 @@ export default function Obstacles() {
       if (o.type === 'egg' || o.type === 'goldCoin') {
         gr.position.y = (o.baseY || 0) + Math.sin(t * 3 + o.phase) * 0.15;
         gr.rotation.y = o.phase + t * 4;
+        if (gr.userData.rays) {
+          gr.userData.rays.rotation.y = -gr.rotation.y;
+          gr.userData.rays.rotation.z += dt * 1.1;
+        }
       }
       if (o.type === 'boulder') {
         if (gr.position.y > 0.3) {

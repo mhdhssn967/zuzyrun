@@ -371,6 +371,27 @@ export function makeGoldCoin() {
     g.add(coin);
   });
   const sparkMat = applyCurve(new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
+
+  // Rotating golden light rays behind the coin
+  const rayGroup = new THREE.Group();
+  rayGroup.position.set(0, 0.72, -0.06);
+  const rayMat = applyCurve(new THREE.MeshBasicMaterial({
+    color: '#FFE600',
+    transparent: true,
+    opacity: 0.32,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  }));
+  const rayGeo = new THREE.PlaneGeometry(0.22, 8.5);
+  for (let i = 0; i < 8; i++) {
+    const ray = new THREE.Mesh(rayGeo, rayMat);
+    ray.rotation.z = (i * Math.PI) / 4;
+    rayGroup.add(ray);
+  }
+  g.add(rayGroup);
+  g.userData.rays = rayGroup;
   const sparkGeo = new THREE.OctahedronGeometry(0.11, 0);
   [
     [0.68, 1.05, 0.15],

@@ -7,6 +7,7 @@ import HUD from './HUD';
 import { PauseMenu, GameOver } from './Overlays';
 import { HelpModal, SettingsModal } from './Modals';
 import NameModal from './NameModal';
+import PWAInstallModal from './PWAInstallModal';
 
 export default function UI() {
   const status = useGame((s) => s.status);
@@ -26,6 +27,7 @@ export default function UI() {
       {modal === 'help' && <HelpModal />}
       {modal === 'settings' && <SettingsModal />}
       {status === 'menu' && screen === 'home' && needsRegistration && <NameModal />}
+      <PWAInstallModal />
     </div>
   );
 }

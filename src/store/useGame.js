@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { calcScore } from '../game/runtime';
 import { playBgm, stopBgm } from '../audio/sfx';
+import { startSessionApi, finishSessionApi, fetchTokenStatus, claimGoldCoinApi } from '../api/mouzy';
 
 const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } };
@@ -12,6 +13,9 @@ export const useGame = create((set, get) => ({
   status: 'menu', // menu | playing | paused | over
   screen: 'loading', // loading | home | rewards | leaderboard | ready
   runId: 0,
+  sessionId: null,
+  clientStartTime: 0,
+  scoreSaved: false,
   score: 0,
   gifts: 0,
   lastPickup: '',
@@ -19,11 +23,19 @@ export const useGame = create((set, get) => ({
   coinPop: 0,
   goldCoinWon: false,
   goldCoinCode: '',
-  best: load('mouzy.best', 173),
-  totalPoints: load('mouzy.points', 2558),
+  spawnGoldCoin: false,
+  best: savedPlayer?.highScore ?? load('mouzy.best', 173),
+  totalPoints: savedPlayer?.totalScore ?? load('mouzy.points', 2558),
+  coupons: [],
+  setCoupons: (coupons) => set({ coupons }),
+  setTotalPoints: (totalPoints) => {
+    save('mouzy.points', totalPoints);
+    set({ totalPoints });
+  },
   lives: 3,
+  playerId: savedPlayer?.id || null,
   playerName: savedPlayer?.name || 'HUSSAIN',
-  playerOutlet: savedPlayer?.outlet || 'PALAKKAD TOWN',
+  playerOutlet: savedPlayer?.homeOutletId || savedPlayer?.outlet || 'in-ke-parappa',
   playerPhone: savedPlayer?.phone || '',
   needsRegistration: !savedPlayer,
   globalRank: 4994,
@@ -36,7 +48,26 @@ export const useGame = create((set, get) => ({
   setScreen: (screen) => set({ screen, status: 'menu', modal: null }),
   start: () => {
     playBgm();
-    set((s) => ({ status: 'playing', screen: 'ready', runId: s.runId + 1, score: 0, gifts: 0, lastPickup: '', eggPop: 0, coinPop: 0, newBest: false, modal: null }));
+    const s = get();
+    const clientStart = Date.now();
+    const tokenId = new URLSearchParams(window.location.search).get('token') || undefined;
+    try { sessionStorage.setItem('mouzy_client_start', String(clientStart)); } catch { /* ignore */ }
+    set({ status: 'playing', screen: 'ready', runId: s.runId + 1, sessionId: null, clientStartTime: clientStart, scoreSaved: false, score: 0, gifts: 0, lastPickup: '', eggPop: 0, coinPop: 0, newBest: false, spawnGoldCoin: false, modal: null });
+
+    if (s.playerPhone && tokenId !== 'testingToken') {
+      startSessionApi({ phone: s.playerPhone, playerId: s.playerId, tokenId })
+        .then((res) => {
+          if (res.sessionId) set({ sessionId: res.sessionId, tokenExhausted: false, spawnGoldCoin: !!res.spawnGoldCoin });
+          if (res.serverStartTime) {
+            try { sessionStorage.setItem('mouzy_server_start', String(res.serverStartTime)); } catch { /* ignore */ }
+          }
+          if (typeof res.lives === 'number') set({ lives: res.lives });
+        })
+        .catch(() => {
+          stopBgm();
+          set({ status: 'menu', screen: 'home', lives: 0, tokenExhausted: true });
+        });
+    }
   },
   pause: () => get().status === 'playing' && set({ status: 'paused' }),
   resume: () => get().status === 'paused' && set({ status: 'playing' }),
@@ -47,8 +78,17 @@ export const useGame = create((set, get) => ({
   popEgg: () => set((s) => ({ eggPop: s.eggPop + 1 })),
   popCoin: () => set((s) => ({ coinPop: s.coinPop + 1 })),
   winGoldCoin: () => {
-    const code = get().goldCoinCode || ('MZ-GOLD-' + Math.random().toString(36).substring(2, 6).toUpperCase());
-    set((s) => ({ coinPop: s.coinPop + 1, goldCoinWon: true, goldCoinCode: code }));
+    const s = get();
+    set({ coinPop: s.coinPop + 1 });
+    if (s.sessionId && s.playerPhone) {
+      claimGoldCoinApi({ sessionId: s.sessionId, phone: s.playerPhone, playerName: s.playerName })
+        .then((res) => {
+          if (res?.won) {
+            set({ goldCoinWon: true, goldCoinCode: res.couponCode || 'MZ-GOLD' });
+          }
+        })
+        .catch(() => {});
+    }
   },
   die: () => {
     const s = get();
@@ -57,10 +97,36 @@ export const useGame = create((set, get) => ({
     const score = calcScore(s.gifts);
     const nb = score > s.best;
     const totalPoints = s.totalPoints + score;
-    const lives = Math.max(0, s.lives - 1);
+    const lives = s.lives;
     if (nb) save('mouzy.best', score);
     save('mouzy.points', totalPoints);
-    set({ status: 'over', score, newBest: nb, best: nb ? score : s.best, totalPoints, lives });
+    save('games_played', load('games_played', 0) + 1);
+    try { window.dispatchEvent(new Event('game_ended')); } catch { /* ignore */ }
+
+    const tokenId = new URLSearchParams(window.location.search).get('token') || undefined;
+    const shouldSave = !s.scoreSaved && s.playerPhone && tokenId !== 'testingToken';
+    set({ status: 'over', score, scoreSaved: true, newBest: nb, best: nb ? score : s.best, totalPoints, lives, tokenExhausted: lives <= 0 });
+
+    if (shouldSave) {
+      finishSessionApi({
+        sessionId: s.sessionId,
+        phone: s.playerPhone,
+        playerId: s.playerId,
+        score,
+        tokenId,
+        clientDuration: Date.now() - s.clientStartTime,
+      })
+        .then((res) => {
+          if (res && (typeof res.highScore === 'number' || typeof res.totalScore === 'number')) {
+            const nextBest = res.highScore ?? get().best;
+            const nextTotal = res.totalScore ?? get().totalPoints;
+            set({ best: nextBest, totalPoints: nextTotal });
+            const cur = load('mouzy_player', null);
+            if (cur) save('mouzy_player', { ...cur, highScore: nextBest, totalScore: nextTotal, dailyHighScore: res.dailyHighScore ?? cur.dailyHighScore });
+          }
+        })
+        .catch(() => {});
+    }
   },
   redeemReward: (id, cost) => {
     const s = get();
@@ -72,9 +138,17 @@ export const useGame = create((set, get) => ({
     set({ totalPoints, redeemed });
   },
   setModal: (modal) => set({ modal }),
-  registerPlayer: (player) => {
-    save('mouzy_player', player);
-    set({ playerName: player.name, playerOutlet: player.outlet, playerPhone: player.phone, needsRegistration: false });
+  registerPlayer: (user) => {
+    save('mouzy_player', user);
+    set({
+      playerId: user.id || null,
+      playerName: (user.name || 'PLAYER').toUpperCase(),
+      playerOutlet: user.homeOutletId || user.outlet || 'in-ke-parappa',
+      playerPhone: user.phone || '',
+      best: user.highScore ?? get().best,
+      totalPoints: user.totalScore ?? get().totalPoints,
+      needsRegistration: false,
+    });
   },
   setQuality: (quality) => { save('yule.quality', quality); set({ quality }); },
   downgrade: () => set((s) => {
@@ -84,3 +158,18 @@ export const useGame = create((set, get) => ({
   }),
   toggleMute: () => { const muted = !get().muted; save('yule.muted', muted); set({ muted }); },
 }));
+
+if (typeof window !== 'undefined') {
+  const initialToken = new URLSearchParams(window.location.search).get('token');
+  if (!initialToken) {
+    useGame.setState({ lives: 0, tokenExhausted: true });
+  } else if (initialToken !== 'testingToken') {
+    fetchTokenStatus(initialToken)
+      .then((res) => {
+        if (typeof res?.lives === 'number') {
+          useGame.setState({ lives: res.lives, tokenExhausted: res.lives <= 0 });
+        }
+      })
+      .catch(() => {});
+  }
+}

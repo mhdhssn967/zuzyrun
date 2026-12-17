@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGame } from '../store/useGame';
+import { fetchSuperAdminOutletsApi, loginPlayer, registerPlayerApi } from '../api/mouzy';
 
 const COUNTRIES = [
   { code: '+91', len: 10, label: 'IN +91' },
@@ -9,10 +10,38 @@ const COUNTRIES = [
 ];
 
 const OUTLETS = [
-  { group: 'IN INDIA', items: ['Palakkad Town', 'Kochi Edappally', 'Kozhikode Beach', 'Thrissur Round', 'Bengaluru Koramangala'] },
-  { group: 'AE UAE', items: ['Ajman', 'Al Karama - Dubai', 'Al Nahda - Sharjah', 'Al Qusais - Dubai', 'Abu Dhabi Al Wahda'] },
-  { group: 'SA SAUDI ARABIA', items: ['Riyadh Olaya', 'Jeddah Al Hamra'] },
-  { group: 'QA QATAR', items: ['Doha Al Sadd'] },
+  {
+    group: '🇮🇳 INDIA',
+    items: [
+      { id: 'in-ke-parappa', name: 'Mouzy Parappanangadi', place: 'Parappanangadi' },
+      { id: 'in-ke-palakkad', name: 'Mouzy Palakkad Town', place: 'Palakkad' },
+      { id: 'in-ke-kochi', name: 'Mouzy Kochi Edappally', place: 'Kochi' },
+      { id: 'in-ke-kozhikode', name: 'Mouzy Kozhikode Beach', place: 'Kozhikode' },
+      { id: 'in-ka-blr', name: 'Mouzy Bengaluru Koramangala', place: 'Bengaluru' },
+    ],
+  },
+  {
+    group: '🇦🇪 UAE',
+    items: [
+      { id: 'uae-ajman', name: 'Mouzy Ajman', place: 'Ajman' },
+      { id: 'uae-karama', name: 'Mouzy Al Karama', place: 'Dubai' },
+      { id: 'uae-nahda', name: 'Mouzy Al Nahda', place: 'Sharjah' },
+      { id: 'uae-qusais', name: 'Mouzy Al Qusais', place: 'Dubai' },
+    ],
+  },
+  {
+    group: '🇸🇦 SAUDI ARABIA',
+    items: [
+      { id: 'sa-riyadh', name: 'Mouzy Riyadh Olaya', place: 'Riyadh' },
+      { id: 'sa-jeddah', name: 'Mouzy Jeddah Al Hamra', place: 'Jeddah' },
+    ],
+  },
+  {
+    group: '🇶🇦 QATAR',
+    items: [
+      { id: 'qa-doha', name: 'Mouzy Doha Al Sadd', place: 'Doha' },
+    ],
+  },
 ];
 
 export default function NameModal() {
@@ -24,16 +53,87 @@ export default function NameModal() {
   const [name, setName] = useState('');
   const [outletOpen, setOutletOpen] = useState(false);
   const [outletSearch, setOutletSearch] = useState('');
-  const [outlet, setOutlet] = useState('');
+  const [outlet, setOutlet] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [outletGroups, setOutletGroups] = useState(OUTLETS);
 
-  const fullPhone = `${country.code} ${phone}`;
-  const step1Valid = phone.length === country.len && agreed;
-  const step2Valid = name.trim().length >= 2 && outlet.length > 0;
+  useEffect(() => {
+    fetchSuperAdminOutletsApi()
+      .then((res) => {
+        const list = Array.isArray(res?.outlets) ? res.outlets : Array.isArray(res) ? res : [];
+        if (!list.length) return;
+        const groups = {
+          '🇮🇳 INDIA': [],
+          '🇦🇪 UAE': [],
+          '🇸🇦 SAUDI ARABIA': [],
+          '🇶🇦 QATAR': [],
+        };
+        for (const o of list) {
+          const id = o.uniqueId || o.id || '';
+          const item = { id, name: o.name, place: o.place || '' };
+          if (id.startsWith('uae-')) groups['🇦🇪 UAE'].push(item);
+          else if (id.startsWith('sa-')) groups['🇸🇦 SAUDI ARABIA'].push(item);
+          else if (id.startsWith('qa-')) groups['🇶🇦 QATAR'].push(item);
+          else groups['🇮🇳 INDIA'].push(item);
+        }
+        const nonEmpty = Object.entries(groups)
+          .filter(([, items]) => items.length > 0)
+          .map(([group, items]) => ({ group, items }));
+        if (nonEmpty.length) setOutletGroups(nonEmpty);
+      })
+      .catch(() => {});
+  }, []);
 
-  const filteredOutlets = OUTLETS.map((g) => ({
+  const tokenId = new URLSearchParams(window.location.search).get('token') || undefined;
+  const fullPhone = `${country.code}${phone}`;
+  const step1Valid = phone.length === country.len && agreed && !loading;
+  const step2Valid = name.trim().length >= 2 && Boolean(outlet) && !loading;
+
+  const filteredOutlets = outletGroups.map((g) => ({
     ...g,
-    items: g.items.filter((o) => o.toLowerCase().includes(outletSearch.toLowerCase())),
+    items: g.items.filter((o) => o.name.toLowerCase().includes(outletSearch.toLowerCase()) || o.place.toLowerCase().includes(outletSearch.toLowerCase())),
   })).filter((g) => g.items.length > 0);
+
+  const handleStep1 = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      const data = await loginPlayer({ phone: fullPhone, outletId: 'in-ke-parappa', tokenId });
+      if (data.exists && data.user) {
+        registerPlayer(data.user);
+      } else {
+        setStep(2);
+      }
+    } catch (e) {
+      setError(e.message || 'Login failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleStep2 = async () => {
+    if (!outlet) return;
+    setError('');
+    setLoading(true);
+    try {
+      const data = await registerPlayerApi({
+        phone: fullPhone,
+        name: name.trim(),
+        homeOutletId: outlet.id,
+        outletName: outlet.name,
+        outletPlace: outlet.place,
+        countryCode: country.code,
+        tokenId,
+      });
+      if (data.user) registerPlayer(data.user);
+      else registerPlayer({ phone: fullPhone, name: name.trim(), homeOutletId: outlet.id });
+    } catch (e) {
+      setError(e.message || 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div style={{
@@ -112,13 +212,14 @@ export default function NameModal() {
               </span>
             </label>
 
+            {error && <div style={{ color: '#dc2626', fontSize: 12, fontWeight: 700, fontFamily: 'Nunito, sans-serif' }}>{error}</div>}
             <button
               className="mz-btn mz-btn-green mz-btn-lg"
               disabled={!step1Valid}
               style={{ opacity: step1Valid ? 1 : 0.55 }}
-              onClick={() => setStep(2)}
+              onClick={handleStep1}
             >
-              CONTINUE
+              {loading ? 'CHECKING...' : 'CONTINUE'}
             </button>
           </>
         )}
@@ -160,7 +261,7 @@ export default function NameModal() {
                   cursor: 'pointer',
                 }}
               >
-                <span>{outlet || 'SELECT OUTLET...'}</span>
+                <span>{outlet ? outlet.name.toUpperCase() : 'SELECT OUTLET...'}</span>
                 <span style={{ fontSize: 12 }}>▼</span>
               </button>
 
@@ -194,10 +295,10 @@ export default function NameModal() {
                         </div>
                         {g.items.map((item) => (
                           <button
-                            key={item}
+                            key={item.id}
                             type="button"
                             onClick={() => {
-                              setOutlet(item.toUpperCase());
+                              setOutlet(item);
                               setOutletOpen(false);
                               setOutletSearch('');
                             }}
@@ -208,7 +309,7 @@ export default function NameModal() {
                               borderBottom: '1px solid #f3f4f6', fontFamily: 'Nunito, sans-serif',
                             }}
                           >
-                            {item}
+                            {item.name}
                           </button>
                         ))}
                       </div>
@@ -218,13 +319,14 @@ export default function NameModal() {
               )}
             </div>
 
+            {error && <div style={{ color: '#dc2626', fontSize: 12, fontWeight: 700, fontFamily: 'Nunito, sans-serif' }}>{error}</div>}
             <button
               className="mz-btn mz-btn-green mz-btn-lg"
               disabled={!step2Valid}
               style={{ opacity: step2Valid ? 1 : 0.55 }}
-              onClick={() => registerPlayer({ phone: fullPhone, name: name.trim(), outlet })}
+              onClick={handleStep2}
             >
-              LET&apos;S GO!
+              {loading ? 'SAVING...' : "LET'S GO!"}
             </button>
           </>
         )}

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGame } from '../store/useGame';
+import { fetchLeaderboardApi } from '../api/mouzy';
 
 const ROWS = [
   { rank: 1, name: 'RAIHAN', best: 840, total: '200,774', bg: '#fff8db', badge: '#f5b400' },
@@ -11,19 +12,45 @@ const ROWS = [
 ];
 
 export default function LeaderboardPage() {
-  const { playerName, globalRank, best, setScreen } = useGame();
-  const [tab, setTab] = useState('outlet');
+  const { playerName, globalRank, totalPoints, homeOutletId, setScreen } = useGame();
+  const outletId = homeOutletId || (() => {
+    try { return JSON.parse(localStorage.getItem('mouzy_player') || '{}')?.homeOutletId || ''; } catch { return ''; }
+  })();
+  const [tab, setTab] = useState('global');
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetchLeaderboardApi({ scope: tab, outletId, limit: 50 })
+      .then((data) => {
+        if (cancelled) return;
+        const list = Array.isArray(data?.leaderboard) ? data.leaderboard : Array.isArray(data?.players) ? data.players : Array.isArray(data) ? data : [];
+        const sorted = [...list].sort((a, b) => Number(b.totalScore ?? 0) - Number(a.totalScore ?? 0)).slice(0, 50);
+        setRows(sorted);
+      })
+      .catch(() => {
+        if (!cancelled) setRows([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [tab, outletId]);
 
   return (
     <div className="mz-page-bg">
       <div className="mz-page-card">
         <div className="mz-page-header">
-          <button className="mz-back-btn" onClick={() => setScreen('home')}>←</button>
+          <button className="mz-back-btn" onClick={() => setScreen('home')} aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+          </button>
           <div style={{ textAlign: 'center' }}>
-            <div className="font-display" style={{ fontSize: 22, lineHeight: 1 }}>TODAY'S RANK</div>
+            <div className="font-display" style={{ fontSize: 22, lineHeight: 1 }}>LEADERBOARD</div>
             <div style={{ fontSize: 10, color: '#ffe838', fontWeight: 700, marginTop: 3, display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'Nunito, sans-serif' }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
-              <span>PALAKKAD TOWN - DAILY</span>
+              <span>{tab === 'global' ? 'GLOBAL TOP 50 · TOTAL SCORE' : `${homeOutletId || 'MY OUTLET'} · TOP 50`}</span>
             </div>
           </div>
           <div style={{ color: '#FEF301', display: 'flex', alignItems: 'center' }}>
@@ -53,9 +80,9 @@ export default function LeaderboardPage() {
               #---
             </div>
             <div>
-              <div style={{ fontSize: 10, opacity: 0.85, fontWeight: 700 }}>YOUR DAILY RANK</div>
+              <div style={{ fontSize: 10, opacity: 0.85, fontWeight: 700 }}>YOUR RANK</div>
               <div style={{ fontWeight: 700, fontSize: 14 }}>{playerName}</div>
-              <div style={{ fontSize: 10, color: '#ffe838', fontWeight: 700 }}>GLOBAL: #{globalRank} &nbsp; DAILY BEST: {best}</div>
+              <div style={{ fontSize: 10, color: '#ffe838', fontWeight: 700 }}>GLOBAL: #{globalRank} &nbsp; TOTAL: {Number(totalPoints || 0).toLocaleString()}</div>
             </div>
           </div>
           <div style={{ fontSize: 22 }}>🏃</div>
@@ -89,32 +116,47 @@ export default function LeaderboardPage() {
         </div>
 
         <div className="mz-scroll">
-          {ROWS.map((r) => (
-            <div key={r.rank} style={{
-              background: r.bg,
-              border: '1.5px solid #e4efe0',
-              borderRadius: 14,
-              padding: '8px 12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div className="font-display" style={{
-                  width: 30, height: 30, borderRadius: 8, background: r.badge,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 14, color: 'var(--mz-text-dark)',
-                }}>
-                  {r.rank}
-                </div>
-                <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--mz-text-dark)' }}>{r.name}</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#3b8c47' }}>{r.best}</span>
-                <span className="font-display" style={{ fontSize: 14, color: 'var(--mz-text-dark)', minWidth: 54, textAlign: 'right' }}>{r.total}</span>
-              </div>
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '24px 0', fontSize: 12, fontWeight: 700, color: 'var(--mz-muted)' }}>
+              Loading leaderboard...
             </div>
-          ))}
+          ) : rows.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '24px 0', fontSize: 12, fontWeight: 700, color: 'var(--mz-muted)' }}>
+              No players found yet.
+            </div>
+          ) : (
+            rows.map((r, i) => {
+              const rank = i + 1;
+              const bg = rank === 1 ? '#fff8db' : rank === 2 ? '#f2f4f7' : rank === 3 ? '#fde8df' : '#ffffff';
+              const badge = rank === 1 ? '#f5b400' : rank === 2 ? '#b4bcc4' : rank === 3 ? '#b86b35' : '#e8f2e6';
+              return (
+                <div key={r.id || r.phone || rank} style={{
+                  background: bg,
+                  border: '1.5px solid #e4efe0',
+                  borderRadius: 14,
+                  padding: '8px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="font-display" style={{
+                      width: 30, height: 30, borderRadius: 8, background: badge,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 14, color: 'var(--mz-text-dark)',
+                    }}>
+                      {rank}
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--mz-text-dark)' }}>{r.name || 'PLAYER'}</div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#3b8c47' }}>{Number(r.highScore ?? 0).toLocaleString()}</span>
+                    <span className="font-display" style={{ fontSize: 14, color: 'var(--mz-text-dark)', minWidth: 54, textAlign: 'right' }}>{Number(r.totalScore ?? 0).toLocaleString()}</span>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
 
         <div style={{ padding: '10px 14px 14px', borderTop: '1.5px solid var(--mz-border)' }}>

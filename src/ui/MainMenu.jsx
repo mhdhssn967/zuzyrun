@@ -440,8 +440,9 @@ export default function MainMenu() {
               gap: 3,
             }}
           >
+             <div style={{ fontSize: 9, fontWeight: 700, opacity: 0.75 }}>Crafted by</div>
             <img src="/gflogo.png" alt="Game Faktory" style={{ height: 28, width: 'auto', objectFit: 'contain' }} />
-            <div style={{ fontSize: 9, fontWeight: 700, opacity: 0.75 }}>Crafted by</div>
+           
           </a>
         </div>
       </div>

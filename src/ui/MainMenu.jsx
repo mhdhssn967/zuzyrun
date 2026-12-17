@@ -423,10 +423,26 @@ export default function MainMenu() {
             </div>
           </div>
 
-          <div style={{ marginTop: 'auto', paddingBottom: 10, textAlign: 'center', fontSize: 10, fontWeight: 700, color: '#2b3d12', fontFamily: 'Nunito, sans-serif' }}>
-            <div style={{ opacity: 0.75 }}>Crafted by</div>
-            <div className="font-display" style={{ fontSize: 13 }}>GAME FAKTORY</div>
-          </div>
+          <a
+            href="https://www.gamefaktory.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              marginTop: 'auto',
+              paddingBottom: 10,
+              textAlign: 'center',
+              textDecoration: 'none',
+              color: '#2b3d12',
+              fontFamily: 'Nunito, sans-serif',
+              display: 'inline-flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 3,
+            }}
+          >
+            <img src="/gflogo.png" alt="Game Faktory" style={{ height: 28, width: 'auto', objectFit: 'contain' }} />
+            <div style={{ fontSize: 9, fontWeight: 700, opacity: 0.75 }}>Crafted by</div>
+          </a>
         </div>
       </div>
       {coinModal && (

@@ -97,6 +97,16 @@ export const redeemCampaignWinnerApi = ({ couponCode, date }) =>
 export const claimGoldCoinApi = ({ sessionId, phone, playerName }) =>
   post('/api/game/campaign/claim-coin', { sessionId, phone, playerName });
 
+export const fetchToppersHistoryApi = async (outletId) => {
+  const res = await fetch(`${BASE}/api/game/rewards/toppers-history?brand=mouzy&outletId=${encodeURIComponent(outletId)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.message || `Request failed (${res.status})`);
+  return data;
+};
+
+export const redeemTopperApi = ({ winId, outletId }) =>
+  post('/api/game/rewards/redeem-topper', { brand: 'mouzy', winId, outletId });
+
 export const fetchSuperAdminCouponsApi = async ({ search = '' } = {}) => {
   const params = new URLSearchParams({ brand: 'mouzy' });
   if (search.trim()) params.set('search', search.trim());

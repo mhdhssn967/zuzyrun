@@ -231,7 +231,7 @@ export default function RewardsPage() {
                     CHRISTMAS CAMPAIGN
                   </div>
                   <div style={{ fontSize: 11, color: '#78350f', fontWeight: 600, marginTop: 4, lineHeight: 1.4 }}>
-                    From Dec 17–27 (11:30 AM – 9:00 PM), 1 lucky player each day at a selected Mouzy outlet spots the Golden Coin in-game—collect it to win a real Gold Coin!
+                    From Dec 17–27, one lucky player each day will spot the Golden Coin in-game at Mouzy and win a real Gold Coin! 🪙🏆
                   </div>
                 </div>
               </div>

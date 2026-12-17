@@ -165,9 +165,10 @@ export const deleteAccountApi = async ({ phone, playerId }) => {
   return data;
 };
 
-export const fetchLeaderboardApi = async ({ scope = 'global', outletId, limit = 50 } = {}) => {
-  const params = new URLSearchParams({ limit: String(limit), sortBy: 'totalScore' });
+export const fetchLeaderboardApi = async ({ scope = 'global', outletId, limit = 50, sortBy = 'totalScore', phone } = {}) => {
+  const params = new URLSearchParams({ limit: String(limit), sortBy });
   if (scope === 'outlet' && outletId) params.set('outletId', outletId);
+  if (phone) params.set('phone', phone);
   const res = await fetch(`${BASE}/api/brands/mouzy/leaderboard/all-time?${params.toString()}`);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || data.message || `Request failed (${res.status})`);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 import { useGame } from '../store/useGame';
-import { fetchMyCouponsApi, redeemRewardApi } from '../api/mouzy';
+import { fetchCampaignWinnersApi, fetchMyCouponsApi, redeemRewardApi } from '../api/mouzy';
 
 const TIERS = [
   { id: 'd5', title: '5%- DISCOUNT', cost: 2500 },
@@ -16,6 +16,15 @@ export default function RewardsPage() {
   const { totalPoints, playerPhone, playerId, coupons, setCoupons, setTotalPoints, setScreen } = useGame();
   const [tab, setTab] = useState('rewards');
   const [redeemingId, setRedeemingId] = useState(null);
+  const [campaignWinners, setCampaignWinners] = useState([]);
+
+  useEffect(() => {
+    if (tab === 'campaign') {
+      fetchCampaignWinnersApi()
+        .then((res) => setCampaignWinners(Array.isArray(res?.winners) ? res.winners : []))
+        .catch(() => setCampaignWinners([]));
+    }
+  }, [tab]);
 
   useEffect(() => {
     if (!playerPhone) return;
@@ -206,8 +215,57 @@ export default function RewardsPage() {
           )}
 
           {tab !== 'rewards' && (
-            <div style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--mz-muted)', fontSize: 14, fontWeight: 600 }}>
-              No active campaigns for now.
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{
+                background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+                border: '1.5px solid #fde68a',
+                borderRadius: 16,
+                padding: '14px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+              }}>
+                <img src="/images/coin.webp" alt="Gold Coin" style={{ width: 42, height: 42, objectFit: 'contain', flexShrink: 0 }} />
+                <div>
+                  <div className="font-display" style={{ fontSize: 16, color: '#1B6B2F', lineHeight: 1.1 }}>
+                    CHRISTMAS CAMPAIGN
+                  </div>
+                  <div style={{ fontSize: 11, color: '#78350f', fontWeight: 600, marginTop: 4, lineHeight: 1.4 }}>
+                    From Dec 17–27 (11:30 AM – 9:00 PM), 1 lucky player each day at a selected Mouzy outlet spots the Golden Coin in-game—collect it to win a real Gold Coin!
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--mz-muted)', letterSpacing: '0.05em', marginTop: 2 }}>
+                GOLD COIN WINNERS
+              </div>
+
+              {campaignWinners.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--mz-muted)', fontSize: 13, fontWeight: 600 }}>
+                  No winners yet — be the first to spot the Gold Coin!
+                </div>
+              ) : (
+                campaignWinners.map((w, idx) => (
+                  <div key={w.couponCode || w.date || idx} style={{
+                    background: '#f0fdf4',
+                    border: '1.5px solid #bbf7d0',
+                    borderRadius: 14,
+                    padding: '10px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                  }}>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: '#111827' }}>{w.playerName || w.claimed_by_name || 'WINNER'}</div>
+                      <div style={{ fontSize: 11, color: '#4b5563', fontWeight: 600 }}>{w.outletName || w.outlet_name || w.outletId}</div>
+                    </div>
+                    <div style={{ fontSize: 11, fontWeight: 800, color: '#1B6B2F', background: '#FFE600', padding: '4px 10px', borderRadius: 8 }}>
+                      {w.date}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           )}
         </div>

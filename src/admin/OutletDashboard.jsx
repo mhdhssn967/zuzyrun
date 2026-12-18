@@ -5,10 +5,8 @@ import {
   fetchSuperAdminCouponsApi,
   fetchSuperAdminPlayerHistory,
   fetchSuperAdminPlayers,
-  fetchToppersHistoryApi,
   outletLoginApi,
   redeemCampaignWinnerApi,
-  redeemTopperApi,
   verifySuperAdminCouponApi,
 } from '../api/mouzy';
 
@@ -67,7 +65,6 @@ export default function OutletDashboard() {
   const [couponSearch, setCouponSearch] = useState('');
   const [couponTab, setCouponTab] = useState('active');
   const [campaignWinners, setCampaignWinners] = useState([]);
-  const [toppersHistory, setToppersHistory] = useState([]);
 
   const loadPlayers = async (targetPage = page) => {
     if (!outletUser?.outletId) return;
@@ -111,9 +108,6 @@ export default function OutletDashboard() {
           setCampaignWinners(all.filter((w) => (w.outletId || w.outlet_id) === outletUser.outletId));
         })
         .catch(() => setCampaignWinners([]));
-      fetchToppersHistoryApi(outletUser.outletId)
-        .then((res) => setToppersHistory(Array.isArray(res?.history) ? res.history : []))
-        .catch(() => setToppersHistory([]));
     }
   }, [outletUser, tab, scope, sortBy, dateFilter, page, search, couponSearch]);
 
@@ -369,48 +363,6 @@ export default function OutletDashboard() {
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              {toppersHistory[0]?.toppers?.length > 0 && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-                  <div className="text-sm font-extrabold text-[#1B6B2F] mb-2">
-                    Yesterday&apos;s Top 3 Daily Winners ({toppersHistory[0].date})
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {toppersHistory[0].toppers.map((tp) => (
-                      <div key={tp.winId || tp.rank} className="rounded-xl border border-[#e5e7eb] bg-[#f9fafb] p-3 flex flex-col justify-between gap-2">
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="px-2 py-0.5 rounded-md bg-[#FFE600] text-[#1B6B2F] text-xs font-extrabold">#{tp.rank}</span>
-                            <span className="px-3 py-1 rounded-lg bg-[#FFE600] text-[#1B6B2F] text-sm font-extrabold tracking-wide">{tp.winId}</span>
-                          </div>
-                          <div className="text-xs font-extrabold text-slate-900">{tp.name}</div>
-                          <div className="text-[11px] text-slate-500">{tp.phone}</div>
-                          <div className="text-[10px] text-slate-500 mt-1">
-                            Best: <strong className="text-[#1B6B2F]">{Number(tp.highScore ?? 0).toLocaleString()}</strong> · Total: <strong>{Number(tp.totalScore ?? 0).toLocaleString()}</strong>
-                          </div>
-                          {tp.tokenId && <div className="text-[10px] text-slate-400">{tp.tokenId}</div>}
-                        </div>
-                        {tp.redeemed ? (
-                          <span className="w-full text-center py-1.5 rounded-lg bg-slate-200 text-slate-600 text-[10px] font-extrabold">REDEEMED</span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await redeemTopperApi({ winId: tp.winId, outletId: outletUser.outletId });
-                              const res = await fetchToppersHistoryApi(outletUser.outletId);
-                              setToppersHistory(Array.isArray(res?.history) ? res.history : []);
-                              Swal.fire({ title: 'Redeemed!', text: `${tp.name}'s daily topper reward redeemed.`, icon: 'success', timer: 1200, showConfirmButton: false });
-                            }}
-                            className="w-full py-1.5 rounded-lg bg-[#1B6B2F] text-white text-xs font-extrabold"
-                          >
-                            Redeem
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               <div className="bg-white rounded-2xl border border-[#FFE600] p-4 shadow-sm">
                 <div className="text-sm font-extrabold text-[#1B6B2F] mb-2">Gold Coin Campaign Winners</div>
                 {campaignWinners.length === 0 ? (

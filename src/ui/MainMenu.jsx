@@ -2,14 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import Swal from 'sweetalert2';
 import { useGame } from '../store/useGame';
 import { sfx } from '../audio/sfx';
-import { checkDailyWinApi, deleteAccountApi, fetchMyCouponsApi, fetchProfileApi, submitReviewApi } from '../api/mouzy';
+import { deleteAccountApi, fetchMyCouponsApi, fetchProfileApi, submitReviewApi } from '../api/mouzy';
 
 const CONFETTI_COLORS = ['#ffd700', '#ff3b5c', '#22c55e', '#3b82f6', '#a855f7', '#ff9f1c'];
 
 export default function MainMenu() {
-  const { playerName, playerPhone, homeOutletId, globalRank, best, totalPoints, lives, tokenExhausted, coupons, setCoupons, goldCoinWon, goldCoinCode, setScreen, setModal } = useGame();
-  const [dailyWin, setDailyWin] = useState(null);
-  const [showDailyWinModal, setShowDailyWinModal] = useState(false);
+  const { playerName, playerPhone, globalRank, best, totalPoints, lives, tokenExhausted, coupons, setCoupons, goldCoinWon, goldCoinCode, setScreen, setModal } = useGame();
   const [coinModal, setCoinModal] = useState(false);
   const [showTokenRules, setShowTokenRules] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -34,19 +32,7 @@ export default function MainMenu() {
         setCoupons(list);
       })
       .catch(() => {});
-
-    let outletId = homeOutletId;
-    if (!outletId) {
-      try { outletId = JSON.parse(localStorage.getItem('mouzy_player') || '{}')?.homeOutletId; } catch { /* ignore */ }
-    }
-    if (outletId) {
-      checkDailyWinApi({ outletId, phone: playerPhone })
-        .then((res) => {
-          if (res?.win) setDailyWin(res.win);
-        })
-        .catch(() => {});
-    }
-  }, [playerPhone, homeOutletId, setCoupons]);
+  }, [playerPhone, setCoupons]);
 
   const openProfile = async () => {
     setShowProfile(true);
@@ -278,41 +264,7 @@ export default function MainMenu() {
           </div>
 
           <div style={{ width: '100%', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {dailyWin && (
-            <button
-              type="button"
-              onClick={() => setShowDailyWinModal(true)}
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: 16,
-                background: 'linear-gradient(135deg, #FFE600 0%, #FFD700 100%)',
-                border: '2px solid #1B6B2F',
-                boxShadow: '0 4px 0 #145323',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 22 }}>🏆</span>
-                <div>
-                  <div className="font-display" style={{ fontSize: 14, color: '#1B6B2F', lineHeight: 1.1 }}>
-                    YOU RANKED #{dailyWin.rank} YESTERDAY!
-                  </div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: '#145323', fontFamily: 'Nunito, sans-serif', marginTop: 2 }}>
-                    Tap to view your reward
-                  </div>
-                </div>
-              </div>
-              <span style={{ fontSize: 16, fontWeight: 900, color: '#1B6B2F' }}>›</span>
-            </button>
-          )}
-
-          {goldCoinWon && (
+            {goldCoinWon && (
               <button
                 className="mz-coin-banner"
                 onClick={() => {
@@ -729,82 +681,6 @@ export default function MainMenu() {
             </div>
 
             <button type="button" className="mz-btn mz-btn-green mz-btn-lg" style={{ width: '100%' }} onClick={() => setShowCoupons(false)}>
-              CLOSE
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showDailyWinModal && dailyWin && (
-        <div
-          onClick={() => setShowDailyWinModal(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 999,
-            background: 'rgba(0,0,0,0.6)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: 360,
-              background: '#fff',
-              borderRadius: 22,
-              border: '3px solid #1B6B2F',
-              boxShadow: '0 6px 0 #145323, 0 24px 50px rgba(0,0,0,0.4)',
-              padding: '20px 18px 16px',
-              textAlign: 'center',
-              fontFamily: 'system-ui, -apple-system, sans-serif',
-            }}
-          >
-            <div style={{ fontSize: 32, marginBottom: 4 }}>🏆</div>
-            <div className="font-display" style={{ fontSize: 20, color: '#1B6B2F', lineHeight: 1.1 }}>
-              DAILY TOPPER #{dailyWin.rank}
-            </div>
-            <div style={{ fontSize: 12, color: '#4b5563', fontWeight: 600, marginTop: 4 }}>
-              {dailyWin.outletName} · {dailyWin.date}
-            </div>
-
-            <div
-              onClick={() => { navigator.clipboard?.writeText?.(dailyWin.winId); }}
-              title="Tap to copy"
-              style={{
-                margin: '14px 0',
-                padding: '12px 14px',
-                borderRadius: 14,
-                background: '#FFE600',
-                border: '2px dashed #1B6B2F',
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ fontSize: 10, fontWeight: 800, color: '#145323', letterSpacing: '0.06em' }}>WIN CODE (TAP TO COPY)</div>
-              <div className="font-display" style={{ fontSize: 24, color: '#1B6B2F', marginTop: 2, letterSpacing: '0.04em' }}>
-                {dailyWin.winId}
-              </div>
-            </div>
-
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#111827', marginBottom: 10 }}>
-              Daily High Score: <span style={{ color: '#1B6B2F' }}>{Number(dailyWin.dailyHighScore ?? 0).toLocaleString()}</span>
-            </div>
-
-            {dailyWin.redeemed ? (
-              <div style={{ padding: '8px 12px', borderRadius: 10, background: '#e5e7eb', color: '#4b5563', fontSize: 12, fontWeight: 800, marginBottom: 12 }}>
-                REDEEMED
-              </div>
-            ) : (
-              <div style={{ fontSize: 11, color: '#4b5563', fontWeight: 600, marginBottom: 14, lineHeight: 1.4 }}>
-                Show this code at <strong>{dailyWin.outletName}</strong> counter to claim your reward
-              </div>
-            )}
-
-            <button type="button" className="mz-btn mz-btn-green mz-btn-lg" style={{ width: '100%' }} onClick={() => setShowDailyWinModal(false)}>
               CLOSE
             </button>
           </div>

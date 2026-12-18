@@ -10,6 +10,12 @@ const TIERS = [
   { id: 'avil-norm', title: '1 NORMAL AVILMILK', cost: 20000 },
   { id: 'avil-boost', title: '1 BOOST AVILMILK', cost: 30000 },
   { id: 'avil-spec', title: '1 SPECIAL AVILMILK', cost: 40000 },
+  { id: 'avil-butter', title: 'BUTTERSCOTCH AVILMILK', cost: 50000 },
+  { id: 'avil-dates', title: 'DATES AVILMILK', cost: 60000 },
+  { id: 'avil-fruit-nuts', title: 'FRUIT NUTS AVILMILK', cost: 70000 },
+  { id: 'avil-royal', title: 'ROYAL AVILMILK', cost: 80000 },
+  { id: 'avil-malgoa', title: 'MALGOA AVILMILK', cost: 90000 },
+  { id: 'avil-dry-fruit', title: 'DRY FRUIT AVILMILK', cost: 100000 },
 ];
 
 export default function RewardsPage() {

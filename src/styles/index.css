@@ -240,12 +240,18 @@ html, body, #root {
 .mz-home-bg {
   width: 100%;
   height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: #FCF354;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
 }
 
 .home-container {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
   background: #FCF354;
   font-family: 'Luckiest Guy', system-ui, sans-serif;
 }
